@@ -9,6 +9,7 @@ import {
   updateProject,
   deleteProject,
   type Project,
+  type ProjectStatus,
 } from "../api/projects";
 import {
   getProjectTeams,
@@ -187,7 +188,7 @@ export function useProject({ projectId, classId, user }: UseProjectOptions) {
     description: string;
     startDate: string;
     endDate: string;
-    status: 0 | 1 | 2;
+    status: ProjectStatus;
   }) => {
     if (!projectId || !classId) return;
 

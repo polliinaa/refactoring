@@ -1,9 +1,9 @@
 // src/api/tasks.ts
 import api from "./axios";
-import { TASK_STATUS_LABELS, TASK_TYPE_LABELS } from "../constants";
+import { TASK_STATUS, TASK_STATUS_LABELS, TASK_TYPE, TASK_TYPE_LABELS } from "../constants";
 
-export type TaskStatus = 0 | 1 | 2; // Planned = 0, InProgress = 1, Completed = 2
-export type TaskType = 0 | 1 | 2; // Result = 0, Task = 1, Subtask = 2
+export type TaskStatus = (typeof TASK_STATUS)[keyof typeof TASK_STATUS];
+export type TaskType = (typeof TASK_TYPE)[keyof typeof TASK_TYPE];
 
 export type TaskAssignee = {
   id: string;

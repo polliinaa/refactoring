@@ -14,6 +14,7 @@ import {
 } from "../api/classes";
 import { getErrorMessage } from "../utils/errorHandling";
 import type { CurrentUser } from "../types";
+import { CLASS_ROLES, USER_ROLES } from "../constants";
 
 export function useClasses(user: CurrentUser | null) {
   const [classes, setClasses] = useState<UserClass[]>([]);
@@ -26,7 +27,7 @@ export function useClasses(user: CurrentUser | null) {
 
       try {
         let data: UserClass[];
-        if (user.role === 1) {
+        if (user.role === USER_ROLES.ADMIN) {
           // Админ — получаем все классы
           const all = await getAllClasses();
           data = all.map((cls) => ({
@@ -34,7 +35,7 @@ export function useClasses(user: CurrentUser | null) {
             className: cls.title,
             description: cls.description ?? "",
             color: cls.color ?? DEFAULT_CLASS_COLOR,
-            classRole: 1, // Для админа роль не имеет значения
+            classRole: CLASS_ROLES.TEACHER, // Для админа роль не имеет значения
           }));
         } else {
           // Обычный пользователь — только свои классы
@@ -72,7 +73,7 @@ export function useClasses(user: CurrentUser | null) {
           classId: newClass.id,
           className: newClass.title,
           description: newClass.description ?? "",
-          classRole: 1,
+          classRole: CLASS_ROLES.TEACHER,
           color: newClass.color ?? data.color ?? DEFAULT_CLASS_COLOR,
         },
       ]);

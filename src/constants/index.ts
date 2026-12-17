@@ -5,6 +5,17 @@
 // Цвета по умолчанию
 export const DEFAULT_CLASS_COLOR = "#C6D3E1";
 
+// Минимальная длина пароля
+export const MIN_PASSWORD_LENGTH = 6;
+
+// Время отображения всплывающих сообщений (мс)
+export const COPIED_MESSAGE_DURATION_MS = 2000;
+export const NOTIFICATION_MESSAGE_DURATION_MS = 3000;
+
+// Срок действия приглашения в класс (часы)
+export const DEFAULT_INVITE_EXPIRY_HOURS = 24;
+export const MIN_INVITE_EXPIRY_HOURS = 1;
+
 // Роли пользователей
 export const USER_ROLES = {
   USER: 0,
@@ -22,6 +33,20 @@ export const PROJECT_STATUS = {
   PLANNED: 0,
   IN_PROGRESS: 1,
   COMPLETED: 2,
+} as const;
+
+// Статусы задач
+export const TASK_STATUS = {
+  PLANNED: 0,
+  IN_PROGRESS: 1,
+  COMPLETED: 2,
+} as const;
+
+// Типы задач
+export const TASK_TYPE = {
+  RESULT: 0,
+  TASK: 1,
+  SUBTASK: 2,
 } as const;
 
 // Метки статусов проектов

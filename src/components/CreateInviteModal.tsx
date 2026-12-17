@@ -3,6 +3,11 @@ import { useState } from "react";
 import { createInvite, type InviteCreateDto } from "../api/invite";
 import { getErrorMessage } from "../utils/errorHandling";
 import { useNotification } from "./NotificationProvider";
+import {
+  COPIED_MESSAGE_DURATION_MS,
+  DEFAULT_INVITE_EXPIRY_HOURS,
+  MIN_INVITE_EXPIRY_HOURS,
+} from "../constants";
 
 interface CreateInviteModalProps {
   isOpen: boolean;
@@ -16,7 +21,7 @@ const CreateInviteModal: FC<CreateInviteModalProps> = ({
   classId,
 }) => {
   const [role, setRole] = useState<"student" | "teacher">("student");
-  const [expireHours, setExpireHours] = useState<number>(24);
+  const [expireHours, setExpireHours] = useState<number>(DEFAULT_INVITE_EXPIRY_HOURS);
   const [isMultiUse, setIsMultiUse] = useState(false);
   const [loading, setLoading] = useState(false);
   const [inviteLink, setInviteLink] = useState<string | null>(null);
@@ -31,7 +36,7 @@ const CreateInviteModal: FC<CreateInviteModalProps> = ({
 
     const payload: InviteCreateDto = {
       isTeacherInvite: role === "teacher",
-      expireHours: expireHours > 0 ? expireHours : 1,
+      expireHours: expireHours > 0 ? expireHours : MIN_INVITE_EXPIRY_HOURS,
       isMultiUse,
     };
 
@@ -56,7 +61,7 @@ const CreateInviteModal: FC<CreateInviteModalProps> = ({
       ?.writeText(text)
       .then(() => {
         setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+        setTimeout(() => setCopied(false), COPIED_MESSAGE_DURATION_MS);
       })
       .catch(() => {
         // В случае ошибки оставляем поведение без всплывающих окон,

@@ -7,6 +7,7 @@ import {
   type TaskStatus,
   type TaskAssignee,
 } from "../api/tasks";
+import { TASK_STATUS, TASK_TYPE } from "../constants";
 
 type TaskModalMode = "create" | "edit";
 
@@ -45,8 +46,8 @@ export default function TaskModal({
   const [description, setDescription] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [type, setType] = useState<TaskType>(0);
-  const [status, setStatus] = useState<TaskStatus>(0);
+  const [type, setType] = useState<TaskType>(TASK_TYPE.RESULT);
+  const [status, setStatus] = useState<TaskStatus>(TASK_STATUS.PLANNED);
   const [loading, setLoading] = useState(false);
   const [selectedDependencies, setSelectedDependencies] = useState<string[]>([]);
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
@@ -122,13 +123,13 @@ export default function TaskModal({
       if (t.id === selfId) return false;
 
       // Для обычной задачи (type === 1) родителем может быть только результат (type === 0)
-      if (type === 1) {
-        return t.type === 0;
+      if (type === TASK_TYPE.TASK) {
+        return t.type === TASK_TYPE.RESULT;
       }
 
       // Для подзадачи (type === 2) родителем может быть любая не-подзадача (результат или задача)
-      if (type === 2) {
-        return t.type === 0 || t.type === 1;
+      if (type === TASK_TYPE.SUBTASK) {
+        return t.type === TASK_TYPE.RESULT || t.type === TASK_TYPE.TASK;
       }
 
       // Для результата (type === 0) родителя быть не должно, но на всякий случай возвращаем false
@@ -285,9 +286,9 @@ export default function TaskModal({
               onChange={(e) => setType(Number(e.target.value) as TaskType)}
               className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
             >
-              <option value={0}>{TaskTypeLabels[0]}</option>
-              <option value={1}>{TaskTypeLabels[1]}</option>
-              <option value={2}>{TaskTypeLabels[2]}</option>
+              <option value={TASK_TYPE.RESULT}>{TaskTypeLabels[TASK_TYPE.RESULT]}</option>
+              <option value={TASK_TYPE.TASK}>{TaskTypeLabels[TASK_TYPE.TASK]}</option>
+              <option value={TASK_TYPE.SUBTASK}>{TaskTypeLabels[TASK_TYPE.SUBTASK]}</option>
             </select>
           </div>
           <div>
@@ -297,14 +298,14 @@ export default function TaskModal({
               onChange={(e) => setStatus(Number(e.target.value) as TaskStatus)}
               className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
             >
-              <option value={0}>{TaskStatusLabels[0]}</option>
-              <option value={1}>{TaskStatusLabels[1]}</option>
-              <option value={2}>{TaskStatusLabels[2]}</option>
+              <option value={TASK_STATUS.PLANNED}>{TaskStatusLabels[TASK_STATUS.PLANNED]}</option>
+              <option value={TASK_STATUS.IN_PROGRESS}>{TaskStatusLabels[TASK_STATUS.IN_PROGRESS]}</option>
+              <option value={TASK_STATUS.COMPLETED}>{TaskStatusLabels[TASK_STATUS.COMPLETED]}</option>
             </select>
           </div>
         </div>
 
-        {(type === 1 || type === 2) && (
+        {(type === TASK_TYPE.TASK || type === TASK_TYPE.SUBTASK) && (
           <div className="mb-4">
             <label className="block text-sm text-gray-700 mb-1">Родительская задача</label>
             <select

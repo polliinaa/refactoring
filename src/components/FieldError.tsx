@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { NOTIFICATION_MESSAGE_DURATION_MS } from "../constants";
 
 type FieldErrorProps = {
   message: string;
@@ -11,7 +12,7 @@ export default function FieldError({ message, visible, onHide }: FieldErrorProps
     if (visible && onHide) {
       const timer = setTimeout(() => {
         onHide();
-      }, 3000); // Скрываем через 3 секунды
+      }, NOTIFICATION_MESSAGE_DURATION_MS);
       
       return () => clearTimeout(timer);
     }

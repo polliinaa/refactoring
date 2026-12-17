@@ -4,7 +4,7 @@ import HeaderClasses from "../components/HeaderClasses";
 import Button from "../components/Button";
 import Input from "../components/Input";
 import ProjectModal from "../components/ProjectModal";
-import { ProjectStatusLabels } from "../api/projects";
+import { ProjectStatusLabels, type ProjectStatus } from "../api/projects";
 import { useAuth } from "../hooks/useAuth";
 import { useProject } from "../hooks/useProject";
 import { isSystemAdmin } from "../utils/permissions";
@@ -22,6 +22,8 @@ import {
   deleteTask as deleteTaskApi,
 } from "../api/tasks";
 import { useNotification } from "../components/NotificationProvider";
+import { CLASS_ROLES } from "../constants";
+import { TASK_STATUS, TASK_TYPE } from "../constants";
 
 export default function ProjectPage() {
   const { projectId, classId } = useParams<{ projectId: string; classId: string }>();
@@ -66,8 +68,8 @@ export default function ProjectPage() {
   const [description, setDescription] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [type, setType] = useState<TaskType>(0);
-  const [status, setStatus] = useState<TaskStatus>(0);
+  const [type, setType] = useState<TaskType>(TASK_TYPE.RESULT);
+  const [status, setStatus] = useState<TaskStatus>(TASK_STATUS.PLANNED);
   const [selectedDependencies, setSelectedDependencies] = useState<string[]>([]);
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
   const [parentTaskId, setParentTaskId] = useState<string | null>(null);
@@ -188,13 +190,13 @@ export default function ProjectPage() {
       if (t.id === selfId) return false;
 
       // type === 1 ("задача") — обязательно должен быть родитель типа "результат" (0)
-      if (type === 1) {
-        return t.type === 0;
+      if (type === TASK_TYPE.TASK) {
+        return t.type === TASK_TYPE.RESULT;
       }
 
       // type === 2 ("подзадача") — родителем может быть только задача (type === 1)
-      if (type === 2) {
-        return t.type === 1;
+      if (type === TASK_TYPE.SUBTASK) {
+        return t.type === TASK_TYPE.TASK;
       }
 
       // для результата (type === 0) родителя быть не должно
@@ -205,7 +207,7 @@ export default function ProjectPage() {
   // Гарантируем, что при создании/редактировании задачи типа 1 или 2
   // в state всегда актуальный parentTaskId, соответствующий доступным parentOptions.
   useEffect(() => {
-    if (type !== 1 && type !== 2) {
+    if (type !== TASK_TYPE.TASK && type !== TASK_TYPE.SUBTASK) {
       // Для результата родитель не нужен
       if (parentTaskId !== null) {
         setParentTaskId(null);
@@ -369,10 +371,10 @@ export default function ProjectPage() {
     setStartDate(today);
     setEndDate(today);
 
-    if (parent.type === 0) {
+    if (parent.type === TASK_TYPE.RESULT) {
       // Для результата создаём задачу
       setType(1);
-    } else if (parent.type === 1) {
+    } else if (parent.type === TASK_TYPE.TASK) {
       // Для задачи создаём подзадачу
       setType(2);
     }
@@ -513,7 +515,7 @@ export default function ProjectPage() {
       // Обновляем задачу через API
       // Для задач и подзадач нельзя менять родителя - используем исходное значение
       const finalParentTaskId = 
-        (editingTask.type === 1 || editingTask.type === 2) 
+        (editingTask.type === TASK_TYPE.TASK || editingTask.type === TASK_TYPE.SUBTASK) 
           ? editingTask.parentTaskId ?? null  // Используем исходное значение
           : data.parentTaskId ?? null;        // Для результатов можно менять
       
@@ -628,7 +630,7 @@ export default function ProjectPage() {
     }
 
     // Ограничение дочерних задач датами родительской задачи (по календарным дням)
-    if ((type === 1 || type === 2) && parentTaskId) {
+    if ((type === TASK_TYPE.TASK || type === TASK_TYPE.SUBTASK) && parentTaskId) {
       const parentTask = flatTasksForForm.find((t) => t.id === parentTaskId);
       if (parentTask) {
         const parentStart = new Date(formatDateForInput(parentTask.startDate));
@@ -649,14 +651,14 @@ export default function ProjectPage() {
     }
 
     // Валидация родителя в зависимости от типа
-    if (type === 1 || type === 2) {
+    if (type === TASK_TYPE.TASK || type === TASK_TYPE.SUBTASK) {
       if (!parentTaskId) {
-        if (type === 1) {
+        if (type === TASK_TYPE.TASK) {
           showNotification(
             "Для задачи типа \"задача\" необходимо выбрать родительскую задачу типа \"результат\". Сначала создайте задачу-результат.",
             "error"
           );
-        } else if (type === 2) {
+        } else if (type === TASK_TYPE.SUBTASK) {
           showNotification(
             "Для задачи типа \"подзадача\" необходимо выбрать родительскую задачу типа \"задача\". Сначала создайте обычную задачу.",
             "error"
@@ -684,7 +686,7 @@ export default function ProjectPage() {
       }
       
       // Валидация дочерних задач (только для родительских задач при редактировании)
-      if (editingTask.type === 0 || editingTask.type === 1) {
+      if (editingTask.type === TASK_TYPE.RESULT || editingTask.type === TASK_TYPE.TASK) {
         const childFitErrors = validateChildTasksFit(editingTask.id, startDate, endDate);
         if (childFitErrors.length > 0) {
           showNotification("Некоторые дочерние задачи не входят в новый диапазон дат:\n" + childFitErrors.join("\n"), "error");
@@ -776,7 +778,7 @@ export default function ProjectPage() {
     description: string;
     startDate: string;
     endDate: string;
-    status: 0 | 1 | 2;
+    status: ProjectStatus;
   }) => {
     try {
       await handleUpdateProject(data);
@@ -996,9 +998,9 @@ export default function ProjectPage() {
                         <div className="mt-1 flex items-center gap-2">
                           <span
                             className={`text-[11px] px-2 py-0.5 rounded-full border ${
-                              selectedTask.type === 0
+                              selectedTask.type === TASK_TYPE.RESULT
                                 ? "text-violet-600 border-violet-100 bg-violet-50"
-                                : selectedTask.type === 1
+                                : selectedTask.type === TASK_TYPE.TASK
                                 ? "text-sky-600 border-sky-100 bg-sky-50"
                                 : "text-amber-600 border-amber-100 bg-amber-50"
                             }`}
@@ -1108,14 +1110,14 @@ export default function ProjectPage() {
                           onChange={(e) => setStatus(Number(e.target.value) as TaskStatus)}
                           className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black text-sm"
                         >
-                          <option value={0}>{TaskStatusLabels[0]}</option>
-                          <option value={1}>{TaskStatusLabels[1]}</option>
-                          <option value={2}>{TaskStatusLabels[2]}</option>
+                          <option value={TASK_STATUS.PLANNED}>{TaskStatusLabels[TASK_STATUS.PLANNED]}</option>
+                          <option value={TASK_STATUS.IN_PROGRESS}>{TaskStatusLabels[TASK_STATUS.IN_PROGRESS]}</option>
+                          <option value={TASK_STATUS.COMPLETED}>{TaskStatusLabels[TASK_STATUS.COMPLETED]}</option>
                         </select>
                       </div>
                     </div>
 
-                    {(type === 1 || type === 2) && (
+                    {(type === TASK_TYPE.TASK || type === TASK_TYPE.SUBTASK) && (
                       <div className="mb-4">
                         <label className="block text-sm text-gray-700 mb-1">Родительская задача</label>
                         <div className="w-full px-4 py-2 border rounded-lg bg-gray-100 text-gray-500 text-sm cursor-not-allowed">
@@ -1289,9 +1291,9 @@ export default function ProjectPage() {
                           <div className="mt-1 flex items-center gap-2">
                             <span
                               className={`text-[11px] px-2 py-0.5 rounded-full border ${
-                                selectedTask.type === 0
+                                selectedTask.type === TASK_TYPE.RESULT
                                   ? "text-violet-600 border-violet-100 bg-violet-50"
-                                  : selectedTask.type === 1
+                                  : selectedTask.type === TASK_TYPE.TASK
                                   ? "text-sky-600 border-sky-100 bg-sky-50"
                                   : "text-amber-600 border-amber-100 bg-amber-50"
                               }`}
@@ -1404,14 +1406,14 @@ export default function ProjectPage() {
                             onChange={(e) => setStatus(Number(e.target.value) as TaskStatus)}
                             className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black text-sm"
                           >
-                            <option value={0}>{TaskStatusLabels[0]}</option>
-                            <option value={1}>{TaskStatusLabels[1]}</option>
-                            <option value={2}>{TaskStatusLabels[2]}</option>
+                            <option value={TASK_STATUS.PLANNED}>{TaskStatusLabels[TASK_STATUS.PLANNED]}</option>
+                            <option value={TASK_STATUS.IN_PROGRESS}>{TaskStatusLabels[TASK_STATUS.IN_PROGRESS]}</option>
+                            <option value={TASK_STATUS.COMPLETED}>{TaskStatusLabels[TASK_STATUS.COMPLETED]}</option>
                           </select>
                         </div>
                       </div>
 
-                      {(type === 1 || type === 2) && (
+                      {(type === TASK_TYPE.TASK || type === TASK_TYPE.SUBTASK) && (
                         <div className="mb-4">
                           <label className="block text-sm text-gray-700 mb-1">Родительская задача</label>
                           <div className="w-full px-4 py-2 border rounded-lg bg-gray-100 text-gray-500 text-sm cursor-not-allowed">
@@ -1571,7 +1573,7 @@ export default function ProjectPage() {
                         >
                           <option value="">Выберите участника</option>
                           {classMembers
-                            .filter((m) => m.roleInClass === 0)
+                            .filter((m) => m.roleInClass === CLASS_ROLES.STUDENT)
                             .map((m) => (
                               <option key={m.id || m.email} value={m.email}>
                                 {m.fullName} ({m.email})

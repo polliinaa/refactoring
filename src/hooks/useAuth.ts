@@ -5,6 +5,7 @@
 import { useState, useEffect } from "react";
 import { getProfile } from "../api/users";
 import type { CurrentUser } from "../types";
+import { USER_ROLES } from "../constants";
 
 export function useAuth() {
   const [user, setUser] = useState<CurrentUser | null>(null);
@@ -18,7 +19,7 @@ export function useAuth() {
         setUser({
           fullName: profile.fullName,
           email: profile.email,
-          role: profile.role === 1 ? 1 : 0,
+          role: profile.role === USER_ROLES.ADMIN ? USER_ROLES.ADMIN : USER_ROLES.USER,
         });
       } catch (err) {
         console.error("Ошибка загрузки профиля:", err);

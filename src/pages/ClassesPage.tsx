@@ -8,6 +8,8 @@ import { useAuth } from "../hooks/useAuth";
 import { useClasses } from "../hooks/useClasses";
 import type { UserClass } from "../api/classes";
 import { useNotification } from "../components/NotificationProvider";
+import { USER_ROLES } from "../constants";
+import { CLASS_ROLES } from "../constants";
 
 export default function ClassesPage() {
   const navigate = useNavigate();
@@ -19,7 +21,7 @@ export default function ClassesPage() {
   const [editingClass, setEditingClass] = useState<UserClass | null>(null);
   const [joinModalOpen, setJoinModalOpen] = useState(false);
 
-  const isAdmin = user?.role === 1;
+  const isAdmin = user?.role === USER_ROLES.ADMIN;
   const loading = authLoading || classesLoading;
 
   const handleCreateSubmit = async (data: {
@@ -89,10 +91,10 @@ export default function ClassesPage() {
               description={cls.description}
               color={cls.color ?? "#C6D3E1"}
               onClick={() => navigate(`/classes/${cls.classId}`)}
-              {...((user.role === 1 || cls.classRole === 1)
+              {...((user.role === USER_ROLES.ADMIN || cls.classRole === CLASS_ROLES.TEACHER)
                 ? {
                     onEdit: () => setEditingClass(cls),
-                    ...(user.role === 1
+                    ...(user.role === USER_ROLES.ADMIN
                       ? { onDelete: () => handleDelete(cls.classId) }
                       : {}),
                   }

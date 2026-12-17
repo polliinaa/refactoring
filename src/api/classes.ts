@@ -7,7 +7,8 @@ export const DEFAULT_CLASS_COLOR = "#C6D3E1";
 
 // ---- Типы -----------------------------------------------------------------
 
-export type ClassRole = 0 | 1;
+import { CLASS_ROLES } from "../constants";
+export type ClassRole = (typeof CLASS_ROLES)[keyof typeof CLASS_ROLES];
 
 export const ClassRoleLabels = {
   0: "Студент",
@@ -154,7 +155,7 @@ export async function getClassDetails(id: string): Promise<ClassDetails> {
         id: m.id,
         fullName: m.fullName,
         email: m.email,
-        roleInClass: (m.classRole as ClassRole) ?? 0,
+        roleInClass: (m.classRole as ClassRole) ?? CLASS_ROLES.STUDENT,
       })) ?? [],
   };
 }
@@ -175,7 +176,7 @@ export async function getClassMembers(classId: string): Promise<ClassMember[]> {
     id: m.id,
     fullName: m.fullName,
     email: m.email,
-    roleInClass: (m.classRole as ClassRole) ?? 0,
+    roleInClass: (m.classRole as ClassRole) ?? CLASS_ROLES.STUDENT,
   }));
 }
 
@@ -188,7 +189,7 @@ export async function addMemberToClass(
   classId: string,
   payload: { email: string; role: ClassRole }
 ): Promise<void> {
-  const memberClassRole = payload.role === 1 ? "Teacher" : "Student";
+  const memberClassRole = payload.role === CLASS_ROLES.TEACHER ? "Teacher" : "Student";
 
   await api.put(`/class/members/${classId}`, null, {
     params: {

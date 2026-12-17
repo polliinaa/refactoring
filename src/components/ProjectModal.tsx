@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { type ProjectStatus, ProjectStatusLabels, type Project } from "../api/projects";
 import { getErrorMessage } from "../utils/errorHandling";
 import { useNotification } from "./NotificationProvider";
+import { PROJECT_STATUS } from "../constants";
 
 type ProjectModalMode = "create" | "edit";
 
@@ -35,7 +36,7 @@ const ProjectModal: FC<ProjectModalProps> = ({
   const [description, setDescription] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [status, setStatus] = useState<ProjectStatus>(0);
+  const [status, setStatus] = useState<ProjectStatus>(PROJECT_STATUS.PLANNED);
   const [loading, setLoading] = useState(false);
   const { showNotification } = useNotification();
 
@@ -143,9 +144,9 @@ const ProjectModal: FC<ProjectModalProps> = ({
             onChange={(e) => setStatus(Number(e.target.value) as ProjectStatus)}
             className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
           >
-            <option value={0}>{ProjectStatusLabels[0]}</option>
-            <option value={1}>{ProjectStatusLabels[1]}</option>
-            <option value={2}>{ProjectStatusLabels[2]}</option>
+            <option value={PROJECT_STATUS.PLANNED}>{ProjectStatusLabels[PROJECT_STATUS.PLANNED]}</option>
+            <option value={PROJECT_STATUS.IN_PROGRESS}>{ProjectStatusLabels[PROJECT_STATUS.IN_PROGRESS]}</option>
+            <option value={PROJECT_STATUS.COMPLETED}>{ProjectStatusLabels[PROJECT_STATUS.COMPLETED]}</option>
           </select>
         </div>
 

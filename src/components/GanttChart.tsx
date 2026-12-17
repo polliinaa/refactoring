@@ -4,6 +4,7 @@ import {
   TaskTypeLabels,
   type TaskTree,
 } from "../api/tasks";
+import { TASK_TYPE } from "../constants";
 
 type GanttChartProps = {
   tasks: TaskTree[];
@@ -355,7 +356,7 @@ export default function GanttChart({
                       >
                         {TaskTypeLabels[task.type]}
                       </span>
-                      {onCreateChild && (task.type === 0 || task.type === 1) && (
+                      {onCreateChild && (task.type === TASK_TYPE.RESULT || task.type === TASK_TYPE.TASK) && (
                         <button
                           type="button"
                           className="ml-1 text-[11px] px-1.5 py-0.5 rounded-md border border-gray-200 text-gray-500 hover:bg-gray-100"

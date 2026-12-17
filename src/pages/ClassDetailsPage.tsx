@@ -12,6 +12,7 @@ import { useAuth } from "../hooks/useAuth";
 import { useClassDetails } from "../hooks/useClassDetails";
 import { isSystemAdmin } from "../utils/permissions";
 import type { Project } from "../api/projects";
+import { CLASS_ROLES, PROJECT_STATUS } from "../constants";
 import type { MembersFilter } from "../types";
 import { useNotification } from "../components/NotificationProvider";
 import { getErrorMessage } from "../utils/errorHandling";
@@ -38,7 +39,7 @@ export default function ClassDetailsPage() {
 
   // UI состояние
   const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<ClassRole>(0);
+  const [inviteRole, setInviteRole] = useState<ClassRole>(CLASS_ROLES.STUDENT);
   const [inviteLoading, setInviteLoading] = useState(false);
   const [membersFilter, setMembersFilter] = useState<MembersFilter>("all");
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -271,9 +272,9 @@ export default function ClassDetailsPage() {
                 {projects.map((project) => {
                   const statusLabel = ProjectStatusLabels[project.status];
                   const statusColor =
-                    project.status === 2
+                    project.status === PROJECT_STATUS.COMPLETED
                       ? "text-emerald-600"
-                      : project.status === 1
+                      : project.status === PROJECT_STATUS.IN_PROGRESS
                       ? "text-amber-500"
                       : "text-gray-500";
 
@@ -423,8 +424,8 @@ export default function ClassDetailsPage() {
               <div className="bg-white rounded-2xl shadow-sm border border-gray-200 divide-y divide-gray-100">
                 {details.members
                   .filter((m) => {
-                    if (membersFilter === "teachers") return m.roleInClass === 1;
-                    if (membersFilter === "students") return m.roleInClass === 0;
+                    if (membersFilter === "teachers") return m.roleInClass === CLASS_ROLES.TEACHER;
+                    if (membersFilter === "students") return m.roleInClass === CLASS_ROLES.STUDENT;
                     return true;
                   })
                   .map((member, index) => (
@@ -438,7 +439,7 @@ export default function ClassDetailsPage() {
                       </div>
                       <div className="flex items-center gap-3">
                         <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] md:text-xs bg-gray-100 text-gray-700">
-                          {member.roleInClass === 1 ? "Учитель" : "Студент"}
+                          {member.roleInClass === CLASS_ROLES.TEACHER ? "Учитель" : "Студент"}
                         </span>
                         {canManage && member.id && (
                           <button

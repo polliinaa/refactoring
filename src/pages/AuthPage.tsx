@@ -6,6 +6,8 @@ import Button from "../components/Button";
 import { loginApi, registerApi, saveToken } from "../api/auth";
 import { getProfile } from "../api/users";
 import { getErrorMessage } from "../utils/errorHandling";
+import { MIN_PASSWORD_LENGTH } from "../constants";
+import { USER_ROLES } from "../constants";
 
 type AuthMode = "login" | "register";
 
@@ -54,7 +56,7 @@ export default function AuthPage() {
 
     if (!password.trim()) {
       errors.password = "Введите пароль";
-    } else if (password.length < 6) {
+    } else if (password.length < MIN_PASSWORD_LENGTH) {
       errors.password = "Пароль должен быть не короче 6 символов";
     }
 
@@ -95,7 +97,7 @@ export default function AuthPage() {
         const profile = await getProfile();
         localStorage.setItem("fullName", profile.fullName);
         // system role: 0 = user, 1 = admin
-        localStorage.setItem("systemRole", profile.role === 1 ? "Admin" : "User");
+        localStorage.setItem("systemRole", profile.role === USER_ROLES.ADMIN ? "Admin" : "User");
       } catch (e) {
         console.warn("Не удалось получить профиль сразу после login/register", e);
       }

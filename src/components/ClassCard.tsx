@@ -1,13 +1,14 @@
 // src/components/ClassCard.tsx
 import type { FC } from "react";
 import { useEffect, useRef, useState } from "react";
-import { ClassRoleLabels } from "../api/classes";
+import { ClassRoleLabels, type ClassRole } from "../api/classes";
+import { CLASS_ROLES } from "../constants";
 import editLogo from "../components/free-icon-font-edit-3917361.png";
 
 type ClassCardProps = {
   title: string;
   description?: string;
-  classRole?: 0 | 1;
+  classRole?: ClassRole;
   color?: string;
   onClick: () => void;
   onEdit?: () => void;
@@ -57,9 +58,9 @@ const ClassCard: FC<ClassCardProps> = ({
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   const roleColor =
-    classRole === 1
+    classRole === CLASS_ROLES.TEACHER
       ? TEACHER_COLOR
-      : classRole === 0
+      : classRole === CLASS_ROLES.STUDENT
       ? STUDENT_COLOR
       : STUDENT_COLOR; // учитель / студент
 

@@ -3,14 +3,16 @@
  */
 
 import type { CurrentUser } from "../types";
+import { USER_ROLES } from "../constants";
 //import type { ClassRole } from "../types";
 import type { ClassMember } from "../api/classes";
+import { CLASS_ROLES } from "../constants";
 
 /**
  * Проверяет, является ли пользователь системным админом
  */
 export function isSystemAdmin(user: CurrentUser | null): boolean {
-  return user?.role === 1;
+  return user?.role === USER_ROLES.ADMIN;
 }
 
 /**
@@ -21,7 +23,7 @@ export function isTeacherInClass(
   members: ClassMember[]
 ): boolean {
   return members.some(
-    (m) => m.email === userEmail && m.roleInClass === 1
+    (m) => m.email === userEmail && m.roleInClass === CLASS_ROLES.TEACHER
   );
 }
 

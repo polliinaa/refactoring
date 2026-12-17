@@ -1,10 +1,10 @@
 // src/api/projects.ts
 import api from "./axios";
-import { PROJECT_STATUS_LABELS } from "../constants";
+import { PROJECT_STATUS, PROJECT_STATUS_LABELS } from "../constants";
 
 // ---- Типы -----------------------------------------------------------------
 
-export type ProjectStatus = 0 | 1 | 2; // Planned = 0, InProgress = 1, Completed = 2
+export type ProjectStatus = (typeof PROJECT_STATUS)[keyof typeof PROJECT_STATUS];
 
 // Экспортируем метки статусов из constants
 export const ProjectStatusLabels = PROJECT_STATUS_LABELS;

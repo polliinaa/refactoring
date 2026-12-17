@@ -1,11 +1,12 @@
 // src/api/users.ts
 import api from "./axios";
+import type { UserRole } from "../types";
 
 export type UserProfile = {
   id: string;
   fullName: string;
   email: string;
-  role: 0 | 1; // 0 = User, 1 = Admin (system role)
+  role: UserRole;
 };
 
 // GET /api/user/profile

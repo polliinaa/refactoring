@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { updateProfileName, verifyCurrentPassword, updatePassword } from "../api/users";
 import FieldError from "./FieldError";
 import { useAuth } from "../hooks/useAuth";
+import { MIN_PASSWORD_LENGTH } from "../constants";
+import { NOTIFICATION_MESSAGE_DURATION_MS } from "../constants";
 
 type ProfileModalProps = {
   isOpen: boolean;
@@ -51,7 +53,7 @@ export default function ProfileModal({ isOpen, onClose, initialName = "", initia
     if (successMessage) {
       const timer = setTimeout(() => {
         setSuccessMessage("");
-      }, 3000);
+      }, NOTIFICATION_MESSAGE_DURATION_MS);
       
       return () => clearTimeout(timer);
     }
@@ -106,7 +108,7 @@ export default function ProfileModal({ isOpen, onClose, initialName = "", initia
       return;
     }
 
-    if (newPassword.length < 6) {
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
       setNewPasswordError("Пароль должен содержать минимум 6 символов");
       return;
     }

@@ -18,7 +18,8 @@ export type CurrentUser = {
 // Class Types
 // ============================================================================
 
-export type ClassRole = 0 | 1; // 0 - студент, 1 - учитель
+import { CLASS_ROLES } from "../constants";
+export type ClassRole = (typeof CLASS_ROLES)[keyof typeof CLASS_ROLES];
 
 export type MembersFilter = "all" | "teachers" | "students";
 
@@ -26,7 +27,8 @@ export type MembersFilter = "all" | "teachers" | "students";
 // Project Types
 // ============================================================================
 
-export type ProjectStatus = 0 | 1 | 2; // Planned = 0, InProgress = 1, Completed = 2
+import { PROJECT_STATUS } from "../constants";
+export type ProjectStatus = (typeof PROJECT_STATUS)[keyof typeof PROJECT_STATUS];
 
 // ============================================================================
 // Common Types
