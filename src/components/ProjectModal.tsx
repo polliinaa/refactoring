@@ -4,6 +4,8 @@ import { type ProjectStatus, ProjectStatusLabels, type Project } from "../api/pr
 import { getErrorMessage } from "../utils/errorHandling";
 import { useNotification } from "./NotificationProvider";
 import { PROJECT_STATUS } from "../constants";
+import FormButton from "./FormButton";
+import { FormInput, FormSelect, FormTextarea } from "./FormInput";
 
 type ProjectModalMode = "create" | "edit";
 
@@ -100,7 +102,7 @@ const ProjectModal: FC<ProjectModalProps> = ({
           {mode === "create" ? "Создать новый проект" : "Изменить проект"}
         </h2>
 
-        <input
+        <FormInput
           type="text"
           placeholder="Название проекта"
           className="w-full mb-3 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
@@ -108,7 +110,7 @@ const ProjectModal: FC<ProjectModalProps> = ({
           onChange={(e) => setTitle(e.target.value)}
         />
 
-        <textarea
+        <FormTextarea
           placeholder="Описание"
           className="w-full mb-3 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black resize-none"
           rows={3}
@@ -118,7 +120,7 @@ const ProjectModal: FC<ProjectModalProps> = ({
 
         <div className="mb-3">
           <label className="block text-sm text-gray-700 mb-1">Дата начала</label>
-          <input
+          <FormInput
             type="date"
             className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
             value={startDate}
@@ -128,7 +130,7 @@ const ProjectModal: FC<ProjectModalProps> = ({
 
         <div className="mb-3">
           <label className="block text-sm text-gray-700 mb-1">Дата окончания</label>
-          <input
+          <FormInput
             type="date"
             className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
             value={endDate}
@@ -138,7 +140,7 @@ const ProjectModal: FC<ProjectModalProps> = ({
 
         <div className="mb-5">
           <label className="block text-sm text-gray-700 mb-1">Статус</label>
-          <select
+          <FormSelect
             value={status}
             onChange={(e) => setStatus(Number(e.target.value) as ProjectStatus)}
             className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
@@ -146,23 +148,23 @@ const ProjectModal: FC<ProjectModalProps> = ({
             <option value={PROJECT_STATUS.PLANNED}>{ProjectStatusLabels[PROJECT_STATUS.PLANNED]}</option>
             <option value={PROJECT_STATUS.IN_PROGRESS}>{ProjectStatusLabels[PROJECT_STATUS.IN_PROGRESS]}</option>
             <option value={PROJECT_STATUS.COMPLETED}>{ProjectStatusLabels[PROJECT_STATUS.COMPLETED]}</option>
-          </select>
+          </FormSelect>
         </div>
 
         <div className="flex justify-end gap-2">
-          <button
+          <FormButton variant="secondary"
             onClick={onClose}
             className="px-4 py-2 bg-gray-300 rounded-lg hover:bg-gray-400 transition"
           >
             Отмена
-          </button>
-          <button
+          </FormButton>
+          <FormButton
             onClick={handleSubmit}
             disabled={loading}
             className="px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-900 transition disabled:opacity-50"
           >
             {loading ? "Сохраняем..." : mode === "create" ? "Создать" : "Сохранить"}
-          </button>
+          </FormButton>
         </div>
       </div>
     </div>

@@ -8,6 +8,8 @@ import {
   type TaskAssignee,
 } from "../api/tasks";
 import { TASK_STATUS, TASK_TYPE } from "../constants";
+import FormButton from "./FormButton";
+import { FormInput, FormSelect, FormTextarea } from "./FormInput";
 
 type TaskModalMode = "create" | "edit";
 
@@ -241,7 +243,7 @@ export default function TaskModal({
           {mode === "create" ? "Добавить задачу" : "Изменить задачу"}
         </h2>
 
-        <input
+        <FormInput
           type="text"
           className="w-full mb-3 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
           placeholder="Название"
@@ -249,7 +251,7 @@ export default function TaskModal({
           onChange={(e) => setTitle(e.target.value)}
         />
 
-        <textarea
+        <FormTextarea
           className="w-full mb-3 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black resize-none"
           rows={3}
           placeholder="Описание"
@@ -260,7 +262,7 @@ export default function TaskModal({
         <div className="grid grid-cols-2 gap-3 mb-3">
           <div>
             <label className="block text-sm text-gray-700 mb-1">Дата начала</label>
-            <input
+            <FormInput
               type="date"
               className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
               value={startDate}
@@ -269,7 +271,7 @@ export default function TaskModal({
           </div>
           <div>
             <label className="block text-sm text-gray-700 mb-1">Дата окончания</label>
-            <input
+            <FormInput
               type="date"
               className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
               value={endDate}
@@ -281,7 +283,7 @@ export default function TaskModal({
         <div className="grid grid-cols-2 gap-3 mb-4">
           <div>
             <label className="block text-sm text-gray-700 mb-1">Тип</label>
-            <select
+            <FormSelect
               value={type}
               onChange={(e) => setType(Number(e.target.value) as TaskType)}
               className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
@@ -289,11 +291,11 @@ export default function TaskModal({
               <option value={TASK_TYPE.RESULT}>{TaskTypeLabels[TASK_TYPE.RESULT]}</option>
               <option value={TASK_TYPE.TASK}>{TaskTypeLabels[TASK_TYPE.TASK]}</option>
               <option value={TASK_TYPE.SUBTASK}>{TaskTypeLabels[TASK_TYPE.SUBTASK]}</option>
-            </select>
+            </FormSelect>
           </div>
           <div>
             <label className="block text-sm text-gray-700 mb-1">Статус</label>
-            <select
+            <FormSelect
               value={status}
               onChange={(e) => setStatus(Number(e.target.value) as TaskStatus)}
               className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
@@ -301,14 +303,14 @@ export default function TaskModal({
               <option value={TASK_STATUS.PLANNED}>{TaskStatusLabels[TASK_STATUS.PLANNED]}</option>
               <option value={TASK_STATUS.IN_PROGRESS}>{TaskStatusLabels[TASK_STATUS.IN_PROGRESS]}</option>
               <option value={TASK_STATUS.COMPLETED}>{TaskStatusLabels[TASK_STATUS.COMPLETED]}</option>
-            </select>
+            </FormSelect>
           </div>
         </div>
 
         {(type === TASK_TYPE.TASK || type === TASK_TYPE.SUBTASK) && (
           <div className="mb-4">
             <label className="block text-sm text-gray-700 mb-1">Родительская задача</label>
-            <select
+            <FormSelect
               value={parentTaskId ?? ""}
               onChange={(e) => setParentTaskId(e.target.value || null)}
               className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
@@ -319,7 +321,7 @@ export default function TaskModal({
                   {task.title}
                 </option>
               ))}
-            </select>
+            </FormSelect>
           </div>
         )}
 
@@ -368,19 +370,19 @@ export default function TaskModal({
         </div>
 
         <div className="flex justify-end gap-2">
-          <button
+          <FormButton variant="secondary"
             onClick={onClose}
             className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 transition"
           >
             Отмена
-          </button>
-          <button
+          </FormButton>
+          <FormButton
             onClick={handleSubmit}
             disabled={loading}
             className="px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-900 transition disabled:opacity-50"
           >
             {loading ? "Сохраняем..." : mode === "create" ? "Создать" : "Сохранить"}
-          </button>
+          </FormButton>
         </div>
       </div>
     </div>
