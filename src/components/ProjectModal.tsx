@@ -28,7 +28,6 @@ const ProjectModal: FC<ProjectModalProps> = ({
   isOpen,
   onClose,
   mode,
-  //classId,
   initialProject,
   onSubmit,
 }) => {

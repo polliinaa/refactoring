@@ -68,27 +68,3 @@ export function getErrorMessage(error: unknown): string {
   return "Произошла неизвестная ошибка";
 }
 
-/**
- * Проверяет, является ли ошибка ошибкой доступа (403)
- */
-/*
-export function isForbiddenError(error: unknown): boolean {
-  if ("response" in error) {
-    const axiosError = error as AxiosError;
-    return axiosError.response?.status === 403;
-  }
-  return false;
-}
-*/
-/**
- * Проверяет, является ли ошибка ошибкой валидации (400)
- */
-/*
-export function isValidationError(error: unknown): boolean {
-  if ("response" in error) {
-    const axiosError = error as AxiosError;
-    return axiosError.response?.status === 400;
-  }
-  return false;
-}
-*/

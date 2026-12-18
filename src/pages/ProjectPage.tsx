@@ -315,18 +315,6 @@ export default function ProjectPage() {
   const toggleSelection = (list: string[], value: string) =>
     list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 
-/*
-  const deleteTask = (teamId: string, taskId: string) => {
-    setLocalTasks((prev) => {
-      const current = prev[teamId] ?? [];
-      const removeRecursive = (list: TaskTree[]): TaskTree[] =>
-        list
-          .filter((t) => t.id !== taskId)
-          .map((t) => ({ ...t, subtasks: removeRecursive(t.subtasks ?? []) }));
-      return { ...prev, [teamId]: removeRecursive(current) };
-    });
-  };
-*/
   const teamNameForChart = canManage
     ? teams.find((t) => t.id === selectedTeamId)?.name
     : myTeam?.name;

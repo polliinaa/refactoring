@@ -1,11 +1,7 @@
 // src/api/classes.ts
 import api from "./axios";
 
-// ---- Константы -------------------------------------------------------------
-
 export const DEFAULT_CLASS_COLOR = "#C6D3E1";
-
-// ---- Типы -----------------------------------------------------------------
 
 import { CLASS_ROLES } from "../constants";
 export type ClassRole = (typeof CLASS_ROLES)[keyof typeof CLASS_ROLES];
@@ -78,8 +74,6 @@ export type ClassUpdateDto = {
   description: string;
   color: string;
 };
-
-// ---- API ------------------------------------------------------------------
 
 /**
  * GET /api/class/user — классы текущего пользователя.

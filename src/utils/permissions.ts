@@ -4,7 +4,6 @@
 
 import type { CurrentUser } from "../types";
 import { USER_ROLES } from "../constants";
-//import type { ClassRole } from "../types";
 import type { ClassMember } from "../api/classes";
 import { CLASS_ROLES } from "../constants";
 

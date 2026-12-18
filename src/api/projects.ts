@@ -2,8 +2,6 @@
 import api from "./axios";
 import { PROJECT_STATUS, PROJECT_STATUS_LABELS } from "../constants";
 
-// ---- Типы -----------------------------------------------------------------
-
 export type ProjectStatus = (typeof PROJECT_STATUS)[keyof typeof PROJECT_STATUS];
 
 // Экспортируем метки статусов из constants
@@ -39,8 +37,6 @@ export type ProjectUpdateDto = {
   status: ProjectStatus;
   classId: string;
 };
-
-// ---- API ------------------------------------------------------------------
 
 /**
  * GET /api/project/class/{classId} — проекты класса (для админов и учителей).

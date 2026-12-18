@@ -1,8 +1,6 @@
 // src/api/teams.ts
 import api from "./axios";
 
-// ---- Типы -----------------------------------------------------------------
-
 export type Team = {
   id: string;
   name: string;
@@ -29,8 +27,6 @@ export type TeamCreateDto = {
   name: string;
   projectId: string;
 };
-
-// ---- API ------------------------------------------------------------------
 
 /**
  * POST /api/team — создание команды.
