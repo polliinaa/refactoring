@@ -182,25 +182,25 @@ export default function TaskModal({
     return errors;
   };
 
-  const handleSubmit = async () => {
+  const validateTaskForm = (): boolean => {
     if (!title.trim()) {
       alert("Название обязательно");
-      return;
+      return false;
     }
     if (!startDate || !endDate) {
       alert("Укажите даты");
-      return;
+      return false;
     }
     if (new Date(startDate) > new Date(endDate)) {
       alert("Дата начала не может быть позже окончания");
-      return;
+      return false;
     }
     
     // Валидация зависимостей
     const dependencyErrors = validateDependencies(selectedDependencies, startDate);
     if (dependencyErrors.length > 0) {
       alert("Некорректные зависимости:\n" + dependencyErrors.join("\n"));
-      return;
+      return false;
     }
     
     // Валидация зависимых задач (только при редактировании)
@@ -208,25 +208,29 @@ export default function TaskModal({
       const dependentErrors = validateDependentTasks(initialTask.id, endDate);
       if (dependentErrors.length > 0) {
         alert("Нарушены зависимости у других задач:\n" + dependentErrors.join("\n"));
-        return;
+        return false;
       }
     }
     
+    return true;
+  };
+
+  const buildTaskPayload = (): TaskFormValues => ({
+    title: title.trim(),
+    description,
+    startDate,
+    endDate,
+    type,
+    status,
+    dependencies: selectedDependencies,
+    assignedUserIds: selectedAssignees,
+    parentTaskId,
+  });
+
+  const saveTask = async () => {
     setLoading(true);
     try {
-      await Promise.resolve(
-        onSubmit({
-          title: title.trim(),
-          description,
-          startDate,
-          endDate,
-          type,
-          status,
-          dependencies: selectedDependencies,
-          assignedUserIds: selectedAssignees,
-          parentTaskId,
-        })
-      );
+      await Promise.resolve(onSubmit(buildTaskPayload()));
       onClose();
     } catch (err) {
       console.error(err);
@@ -234,6 +238,12 @@ export default function TaskModal({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = async () => {
+    if (!validateTaskForm()) return;
+
+    await saveTask();
   };
 
   return (

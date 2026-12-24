@@ -587,20 +587,24 @@ export default function ProjectPage() {
     });
   };
 
-  const handleTaskSave = async () => {
+  const validateTaskFields = (): boolean => {
     if (!title.trim()) {
       showNotification("Название обязательно", "error");
-      return;
+      return false;
     }
     if (!startDate || !endDate) {
       showNotification("Укажите даты", "error");
-      return;
+      return false;
     }
     if (new Date(startDate) > new Date(endDate)) {
       showNotification("Дата начала не может быть позже окончания", "error");
-      return;
+      return false;
     }
 
+    return true;
+  };
+
+  const validateTaskDateRange = (): boolean => {
     // Ограничение задач датами проекта (по календарным дням)
     const projectStart = new Date(formatDateForInput(project!.startDate));
     const projectEnd = new Date(formatDateForInput(project!.endDate));
@@ -614,7 +618,7 @@ export default function ProjectPage() {
         `Даты задачи должны находиться в пределах дат проекта: с ${projectStartStr} по ${projectEndStr}.`,
         "error"
       );
-      return;
+      return false;
     }
 
     // Ограничение дочерних задач датами родительской задачи (по календарным дням)
@@ -633,11 +637,15 @@ export default function ProjectPage() {
             ).toLocaleDateString("ru-RU")}.`,
             "error"
           );
-          return;
+          return false;
         }
       }
     }
 
+    return true;
+  };
+
+  const validateTaskParent = (): boolean => {
     // Валидация родителя в зависимости от типа
     if (type === TASK_TYPE.TASK || type === TASK_TYPE.SUBTASK) {
       if (!parentTaskId) {
@@ -654,15 +662,19 @@ export default function ProjectPage() {
         } else {
           showNotification("Для задачи этого типа необходимо выбрать родительскую задачу", "error");
         }
-        return;
+        return false;
       }
     }
 
+    return true;
+  };
+
+  const validateTaskRelations = (): boolean => {
     // Валидация зависимостей
     const dependencyErrors = validateDependencies(selectedDependencies, startDate);
     if (dependencyErrors.length > 0) {
       showNotification("Некорректные зависимости:\n" + dependencyErrors.join("\n"), "error");
-      return;
+      return false;
     }
     
     // Валидация зависимых задач (только при редактировании)
@@ -670,7 +682,7 @@ export default function ProjectPage() {
       const dependentErrors = validateDependentTasks(editingTask.id, endDate);
       if (dependentErrors.length > 0) {
         showNotification("Нарушены зависимости у других задач:\n" + dependentErrors.join("\n"), "error");
-        return;
+        return false;
       }
       
       // Валидация дочерних задач (только для родительских задач при редактировании)
@@ -678,11 +690,15 @@ export default function ProjectPage() {
         const childFitErrors = validateChildTasksFit(editingTask.id, startDate, endDate);
         if (childFitErrors.length > 0) {
           showNotification("Некоторые дочерние задачи не входят в новый диапазон дат:\n" + childFitErrors.join("\n"), "error");
-          return;
+          return false;
         }
       }
     }
 
+    return true;
+  };
+
+  const saveTask = async () => {
     setSavingTask(true);
     try {
       const result = await onSubmitTask({
@@ -713,6 +729,15 @@ export default function ProjectPage() {
     } finally {
       setSavingTask(false);
     }
+  };
+
+  const handleTaskSave = async () => {
+    if (!validateTaskFields()) return;
+    if (!validateTaskDateRange()) return;
+    if (!validateTaskParent()) return;
+    if (!validateTaskRelations()) return;
+
+    await saveTask();
   };
 
   const handleCancelEdit = () => {
