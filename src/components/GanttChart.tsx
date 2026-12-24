@@ -5,6 +5,7 @@ import {
   type TaskTree,
 } from "../api/tasks";
 import { TASK_TYPE } from "../constants";
+import { getTaskStyle } from "./taskStyleStrategy";
 
 type GanttChartProps = {
   tasks: TaskTree[];
@@ -184,48 +185,6 @@ export default function GanttChart({
       return { label: formatDate(date), offsetPercent: (idx / days) * 100 };
     });
   }, [minDate, totalDays]);
-
-  // Цвета баров по типу задачи:
-  // 0 — результат, 1 — задача, 2 — подзадача
-  const barColorByType = (type: number) => {
-    switch (type) {
-      case 0:
-        return "bg-[#E5ACF7]"; // фиолетовый для результата
-      case 1:
-        return "bg-[#ACE9F7]"; // голубой для задачи
-      case 2:
-        return "bg-[#F7DDAC]"; // жёлтый для подзадачи
-      default:
-        return "bg-gray-300";
-    }
-  };
-
-  const barRingByType = (type: number) => {
-    switch (type) {
-      case 0:
-        return "ring-2 ring-[#C06EDB]"; // более насыщенный фиолетовый
-      case 1:
-        return "ring-2 ring-[#3BAAD1]"; // более насыщенный голубой
-      case 2:
-        return "ring-2 ring-[#E0A44A]"; // более насыщенный жёлтый
-      default:
-        return "ring-2 ring-gray-400";
-    }
-  };
-
-  const typeTone = (type: number) => {
-    switch (type) {
-      case 0:
-        return "text-violet-600 border-violet-100 bg-violet-50";
-      case 1:
-        return "text-sky-600 border-sky-100 bg-sky-50";
-      case 2:
-        return "text-amber-600 border-amber-100 bg-amber-50";
-      default:
-        return "text-gray-600 border-gray-100 bg-gray-50";
-    }
-  };
-
   return (
     <section className="bg-white rounded-2xl border border-gray-200 shadow-sm px-6 py-5">
       <div className="flex items-center justify-between gap-4 mb-4">
@@ -348,9 +307,7 @@ export default function GanttChart({
                         {task.title}
                       </span>
                       <span
-                        className={`text-[11px] px-2 py-0.5 rounded-full border ${typeTone(
-                          task.type
-                        )}`}
+                        className={`text-[11px] px-2 py-0.5 rounded-full border ${getTaskStyle(task.type).getTypeTone()}`}
                       >
                         {TaskTypeLabels[task.type]}
                       </span>
@@ -443,9 +400,7 @@ export default function GanttChart({
                         <div className="relative h-9 w-full">
                           {/* Цветной фон бара по типу задачи */}
                           <div
-                            className={`absolute top-1 bottom-1 rounded-md shadow-sm ${barColorByType(
-                              task.type
-                            )} ${isSelected ? barRingByType(task.type) : ""}`}
+                            className={`absolute top-1 bottom-1 rounded-md shadow-sm ${getTaskStyle(task.type).getBarColor()} ${isSelected ? getTaskStyle(task.type).getBarRing() : ""}`}
                             style={{
                               left: `${safeLeft}%`,
                               width: `${safeWidth}%`,

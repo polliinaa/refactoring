@@ -443,7 +443,7 @@ export default function ProjectPage() {
     }
   };
 
-  const onSubmitTask = async (data: {
+  type TaskSubmission = {
     title: string;
     description: string;
     startDate: string;
@@ -453,90 +453,104 @@ export default function ProjectPage() {
     dependencies: string[];
     assignedUserIds: string[];
     parentTaskId?: string | null;
-  }): Promise<TaskTree | undefined> => {
-    if (!targetTeamId) return;
+  };
 
+  const createTaskAndReload = async (
+    data: TaskSubmission, solutionId: string, teamId: string
+  ): Promise<TaskTree | undefined> => {
+    // Создаём задачу через API
+    // Добавляем время UTC чтобы избежать проблем с часовыми поясами
+    const utcStartDate = data.startDate + 'T00:00:00Z';
+    const utcEndDate = data.endDate + 'T00:00:00Z';
+    await createTask({
+      title: data.title,
+      description: data.description,
+      startDate: utcStartDate,
+      endDate: utcEndDate,
+      type: data.type as TaskType,
+      status: data.status as TaskStatus,
+      parentTaskId: data.parentTaskId ?? null,
+      solutionId,
+      dependencies: data.dependencies,
+      assignedUsers: data.assignedUserIds,
+    });
+
+    // Перезагружаем задачи с сервера для получения актуального дерева
+    const tasks = await getTeamTasks(teamId);
+    setLocalTasks((prev) => ({
+      ...prev,
+      [teamId]: sortTasksByStart(tasks),
+    }));
+
+    // Находим созданную задачу в дереве (по title и startDate)
+    const findCreatedTask = (list: TaskTree[]): TaskTree | null => {
+      for (const task of list) {
+        if (task.title === data.title && task.startDate.slice(0, 10) === data.startDate) {
+          return task;
+        }
+        const found = findCreatedTask(task.subtasks ?? []);
+        if (found) return found;
+      }
+      return null;
+    };
+
+    return findCreatedTask(tasks) ?? undefined;
+  };
+
+  const updateTaskAndReload = async (
+    data: TaskSubmission, taskToUpdate: TaskTree, teamId: string
+  ): Promise<TaskTree | undefined> => {
+    // Обновляем задачу через API
+    // Для задач и подзадач нельзя менять родителя - используем исходное значение
+    const finalParentTaskId =
+      (taskToUpdate.type === TASK_TYPE.TASK || taskToUpdate.type === TASK_TYPE.SUBTASK)
+        ? taskToUpdate.parentTaskId ?? null  // Используем исходное значение
+        : data.parentTaskId ?? null;        // Для результатов можно менять
+
+    await updateTask(taskToUpdate.id, {
+      title: data.title,
+      description: data.description,
+      startDate: data.startDate + 'T00:00:00Z',
+      endDate: data.endDate + 'T00:00:00Z',
+      type: data.type as TaskType,
+      status: data.status as TaskStatus,
+      parentTaskId: finalParentTaskId,
+      dependencies: data.dependencies,
+      assignedUsers: data.assignedUserIds,
+    });
+
+    // Перезагружаем задачи с сервера для получения актуального дерева
+    const tasks = await getTeamTasks(teamId);
+    setLocalTasks((prev) => ({
+      ...prev,
+      [teamId]: sortTasksByStart(tasks),
+    }));
+
+    // Находим обновлённую задачу в дереве (по id)
+    const findUpdatedTask = (list: TaskTree[]): TaskTree | null => {
+      for (const task of list) {
+        if (task.id === taskToUpdate.id) return task;
+        const found = findUpdatedTask(task.subtasks ?? []);
+        if (found) return found;
+      }
+      return null;
+    };
+
+    return findUpdatedTask(tasks) ?? undefined;
+  };
+
+  const onSubmitTask = async (data: TaskSubmission): Promise<TaskTree | undefined> => {
+    if (!targetTeamId) return;
     const solutionId = getSolutionId();
     if (!solutionId) {
       throw new Error("Не удалось определить решение команды");
     }
 
     if (taskModalMode === "create") {
-      // Создаём задачу через API
-      // Добавляем время UTC чтобы избежать проблем с часовыми поясами
-      const utcStartDate = data.startDate + 'T00:00:00Z';
-      const utcEndDate = data.endDate + 'T00:00:00Z';
-      await createTask({
-        title: data.title,
-        description: data.description,
-        startDate: utcStartDate,
-        endDate: utcEndDate,
-        type: data.type as TaskType,
-        status: data.status as TaskStatus,
-        parentTaskId: data.parentTaskId ?? null,
-        solutionId,
-        dependencies: data.dependencies,
-        assignedUsers: data.assignedUserIds,
-      });
-
-      // Перезагружаем задачи с сервера для получения актуального дерева
-      const tasks = await getTeamTasks(targetTeamId);
-      setLocalTasks((prev) => ({
-        ...prev,
-        [targetTeamId]: sortTasksByStart(tasks),
-      }));
-      
-      // Находим созданную задачу в дереве (по title и startDate)
-      const findCreatedTask = (list: TaskTree[]): TaskTree | null => {
-        for (const task of list) {
-          if (task.title === data.title && task.startDate.slice(0, 10) === data.startDate) {
-            return task;
-          }
-          const found = findCreatedTask(task.subtasks ?? []);
-          if (found) return found;
-        }
-        return null;
-      };
-      
-      return findCreatedTask(tasks) ?? undefined;
-    } else if (editingTask) {
-      // Обновляем задачу через API
-      // Для задач и подзадач нельзя менять родителя - используем исходное значение
-      const finalParentTaskId = 
-        (editingTask.type === TASK_TYPE.TASK || editingTask.type === TASK_TYPE.SUBTASK) 
-          ? editingTask.parentTaskId ?? null  // Используем исходное значение
-          : data.parentTaskId ?? null;        // Для результатов можно менять
-      
-      await updateTask(editingTask.id, {
-        title: data.title,
-        description: data.description,
-        startDate: data.startDate + 'T00:00:00Z',
-        endDate: data.endDate + 'T00:00:00Z',
-        type: data.type as TaskType,
-        status: data.status as TaskStatus,
-        parentTaskId: finalParentTaskId,
-        dependencies: data.dependencies,
-        assignedUsers: data.assignedUserIds,
-      });
-
-      // Перезагружаем задачи с сервера для получения актуального дерева
-      const tasks = await getTeamTasks(targetTeamId);
-      setLocalTasks((prev) => ({
-        ...prev,
-        [targetTeamId]: sortTasksByStart(tasks),
-      }));
-      
-      // Находим обновлённую задачу в дереве (по id)
-      const findUpdatedTask = (list: TaskTree[]): TaskTree | null => {
-        for (const task of list) {
-          if (task.id === editingTask.id) return task;
-          const found = findUpdatedTask(task.subtasks ?? []);
-          if (found) return found;
-        }
-        return null;
-      };
-      
-      return findUpdatedTask(tasks) ?? undefined;
+      return createTaskAndReload(data, solutionId, targetTeamId);
+    }
+    if (editingTask) {
+      return updateTaskAndReload(data, editingTask, targetTeamId);
     }
     return undefined;
   };
