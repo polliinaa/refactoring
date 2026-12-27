@@ -5,7 +5,7 @@ import { getErrorMessage } from "../utils/errorHandling";
 import { useNotification } from "./NotificationProvider";
 import { PROJECT_STATUS } from "../constants";
 import FormButton from "./FormButton";
-import { FormInput, FormSelect, FormTextarea } from "./FormInput";
+import { FormInput, formFieldClassName } from "./FormInput";
 
 type ProjectModalMode = "create" | "edit";
 
@@ -110,9 +110,9 @@ const ProjectModal: FC<ProjectModalProps> = ({
           onChange={(e) => setTitle(e.target.value)}
         />
 
-        <FormTextarea
+        <textarea
           placeholder="Описание"
-          className="w-full mb-3 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black resize-none"
+          className={`${formFieldClassName} mb-3 resize-none`}
           rows={3}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -140,15 +140,15 @@ const ProjectModal: FC<ProjectModalProps> = ({
 
         <div className="mb-5">
           <label className="block text-sm text-gray-700 mb-1">Статус</label>
-          <FormSelect
+          <select
             value={status}
             onChange={(e) => setStatus(Number(e.target.value) as ProjectStatus)}
-            className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+            className={formFieldClassName}
           >
             <option value={PROJECT_STATUS.PLANNED}>{ProjectStatusLabels[PROJECT_STATUS.PLANNED]}</option>
             <option value={PROJECT_STATUS.IN_PROGRESS}>{ProjectStatusLabels[PROJECT_STATUS.IN_PROGRESS]}</option>
             <option value={PROJECT_STATUS.COMPLETED}>{ProjectStatusLabels[PROJECT_STATUS.COMPLETED]}</option>
-          </FormSelect>
+          </select>
         </div>
 
         <div className="flex justify-end gap-2">

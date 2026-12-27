@@ -9,7 +9,7 @@ import {
 } from "../api/tasks";
 import { TASK_STATUS, TASK_TYPE } from "../constants";
 import FormButton from "./FormButton";
-import { FormInput, FormSelect, FormTextarea } from "./FormInput";
+import { FormInput, formFieldClassName } from "./FormInput";
 
 type TaskModalMode = "create" | "edit";
 
@@ -261,8 +261,8 @@ export default function TaskModal({
           onChange={(e) => setTitle(e.target.value)}
         />
 
-        <FormTextarea
-          className="w-full mb-3 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black resize-none"
+        <textarea
+          className={`${formFieldClassName} mb-3 resize-none`}
           rows={3}
           placeholder="Описание"
           value={description}
@@ -293,37 +293,37 @@ export default function TaskModal({
         <div className="grid grid-cols-2 gap-3 mb-4">
           <div>
             <label className="block text-sm text-gray-700 mb-1">Тип</label>
-            <FormSelect
+            <select
               value={type}
               onChange={(e) => setType(Number(e.target.value) as TaskType)}
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+              className={formFieldClassName}
             >
               <option value={TASK_TYPE.RESULT}>{TaskTypeLabels[TASK_TYPE.RESULT]}</option>
               <option value={TASK_TYPE.TASK}>{TaskTypeLabels[TASK_TYPE.TASK]}</option>
               <option value={TASK_TYPE.SUBTASK}>{TaskTypeLabels[TASK_TYPE.SUBTASK]}</option>
-            </FormSelect>
+            </select>
           </div>
           <div>
             <label className="block text-sm text-gray-700 mb-1">Статус</label>
-            <FormSelect
+            <select
               value={status}
               onChange={(e) => setStatus(Number(e.target.value) as TaskStatus)}
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+              className={formFieldClassName}
             >
               <option value={TASK_STATUS.PLANNED}>{TaskStatusLabels[TASK_STATUS.PLANNED]}</option>
               <option value={TASK_STATUS.IN_PROGRESS}>{TaskStatusLabels[TASK_STATUS.IN_PROGRESS]}</option>
               <option value={TASK_STATUS.COMPLETED}>{TaskStatusLabels[TASK_STATUS.COMPLETED]}</option>
-            </FormSelect>
+            </select>
           </div>
         </div>
 
         {(type === TASK_TYPE.TASK || type === TASK_TYPE.SUBTASK) && (
           <div className="mb-4">
             <label className="block text-sm text-gray-700 mb-1">Родительская задача</label>
-            <FormSelect
+            <select
               value={parentTaskId ?? ""}
               onChange={(e) => setParentTaskId(e.target.value || null)}
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+              className={formFieldClassName}
             >
               <option value="">Без родителя</option>
               {parentOptions.map((task) => (
@@ -331,7 +331,7 @@ export default function TaskModal({
                   {task.title}
                 </option>
               ))}
-            </FormSelect>
+            </select>
           </div>
         )}
 

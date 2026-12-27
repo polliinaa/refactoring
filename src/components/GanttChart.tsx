@@ -307,7 +307,7 @@ export default function GanttChart({
                         {task.title}
                       </span>
                       <span
-                        className={`text-[11px] px-2 py-0.5 rounded-full border ${getTaskStyle(task.type).getTypeTone()}`}
+                        className={`text-[11px] px-2 py-0.5 rounded-full border ${getTaskStyle(task.type).typeTone}`}
                       >
                         {TaskTypeLabels[task.type]}
                       </span>
@@ -400,7 +400,7 @@ export default function GanttChart({
                         <div className="relative h-9 w-full">
                           {/* Цветной фон бара по типу задачи */}
                           <div
-                            className={`absolute top-1 bottom-1 rounded-md shadow-sm ${getTaskStyle(task.type).getBarColor()} ${isSelected ? getTaskStyle(task.type).getBarRing() : ""}`}
+                            className={`absolute top-1 bottom-1 rounded-md shadow-sm ${getTaskStyle(task.type).barColor} ${isSelected ? getTaskStyle(task.type).barRing : ""}`}
                             style={{
                               left: `${safeLeft}%`,
                               width: `${safeWidth}%`,

@@ -2,7 +2,7 @@ import type { FC } from "react";
 import { useEffect, useState } from "react";
 import { useNotification } from "./NotificationProvider";
 import FormButton from "./FormButton";
-import { FormInput, FormTextarea } from "./FormInput";
+import { FormInput, formFieldClassName } from "./FormInput";
 
 type ClassModalMode = "create" | "edit";
 
@@ -86,9 +86,9 @@ const CreateClassModal: FC<ClassModalProps> = ({
           onChange={(e) => setTitle(e.target.value)}
         />
 
-        <FormTextarea
+        <textarea
           placeholder="Описание"
-          className="w-full mb-4 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black resize-none"
+          className={`${formFieldClassName} mb-4 resize-none`}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
