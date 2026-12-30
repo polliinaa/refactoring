@@ -1,6 +1,7 @@
 // src/api/tasks.ts
 import api from "./axios";
-import { TASK_STATUS, TASK_STATUS_LABELS, TASK_TYPE, TASK_TYPE_LABELS } from "../constants";
+import { TASK_STATUS, TASK_STATUS_LABELS, TASK_TYPE } from "../constants";
+import { TaskTypePolicy } from "../domain/TaskTypePolicy";
 
 export type TaskStatus = (typeof TASK_STATUS)[keyof typeof TASK_STATUS];
 export type TaskType = (typeof TASK_TYPE)[keyof typeof TASK_TYPE];
@@ -66,7 +67,9 @@ export type TaskUpdateDto = {
 };
 
 export const TaskStatusLabels = TASK_STATUS_LABELS;
-export const TaskTypeLabels = TASK_TYPE_LABELS;
+export const TaskTypeLabels = Object.fromEntries(
+  TaskTypePolicy.values.map((policy) => [policy.code, policy.label]),
+) as Record<TaskType, string>;
 
 /**
  * Преобразует плоский список задач в дерево на основе parentId

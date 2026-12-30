@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getTeamTasks, createTask, updateTask, deleteTask as deleteTaskApi, type TaskTree, type TaskType, type TaskStatus } from "../api/tasks";
-import { TASK_TYPE } from "../constants";
+import { TaskTypePolicy } from "../domain/TaskTypePolicy";
+import { DateRange } from "../domain/DateRange";
 import type { NotificationType } from "../components/NotificationProvider";
 
 type Options = {
@@ -29,8 +30,8 @@ const sortTasksByStart = (list: TaskTree[]): TaskTree[] => {
       subtasks: sortTasksByStart(t.subtasks ?? []),
     }))
     .sort((a, b) => {
-      const aTime = new Date(a.startDate).getTime();
-      const bTime = new Date(b.startDate).getTime();
+      const aTime = DateRange.toUtcDate(a.startDate).getTime();
+      const bTime = DateRange.toUtcDate(b.startDate).getTime();
       return aTime - bTime;
     });
 };
@@ -131,7 +132,7 @@ export function useProjectTasks({ targetTeamId, solutionId, showNotification }: 
     // Находим созданную задачу в дереве (по title и startDate)
     const findCreatedTask = (list: TaskTree[]): TaskTree | null => {
       for (const task of list) {
-        if (task.title === data.title && task.startDate.slice(0, 10) === data.startDate) {
+        if (task.title === data.title && DateRange.dateForInput(task.startDate) === data.startDate) {
           return task;
         }
         const found = findCreatedTask(task.subtasks ?? []);
@@ -149,7 +150,7 @@ export function useProjectTasks({ targetTeamId, solutionId, showNotification }: 
     // Обновляем задачу через API
     // Для задач и подзадач нельзя менять родителя - используем исходное значение
     const finalParentTaskId =
-      (taskToUpdate.type === TASK_TYPE.TASK || taskToUpdate.type === TASK_TYPE.SUBTASK)
+      TaskTypePolicy.fromCode(taskToUpdate.type).requiresParent
         ? taskToUpdate.parentTaskId ?? null  // Используем исходное значение
         : data.parentTaskId ?? null;        // Для результатов можно менять
 

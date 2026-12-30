@@ -4,6 +4,7 @@ import { type ProjectStatus, ProjectStatusLabels, type Project } from "../api/pr
 import { getErrorMessage } from "../utils/errorHandling";
 import { useNotification } from "./NotificationProvider";
 import { PROJECT_STATUS } from "../constants";
+import { DateRange } from "../domain/DateRange";
 import FormButton from "./FormButton";
 import { FormInput, formFieldClassName } from "./FormInput";
 
@@ -48,15 +49,14 @@ const ProjectModal: FC<ProjectModalProps> = ({
         setTitle(initialProject.title);
         setDescription(initialProject.description ?? "");
         // Преобразуем даты из ISO строк в формат для input[type="date"]
-        const start = new Date(initialProject.startDate);
-        const end = new Date(initialProject.endDate);
-        setStartDate(start.toISOString().split("T")[0]);
-        setEndDate(end.toISOString().split("T")[0]);
+        const dates = new DateRange(initialProject.startDate, initialProject.endDate).formatForInput();
+        setStartDate(dates.startDate);
+        setEndDate(dates.endDate);
         setStatus(initialProject.status);
       } else {
         setTitle("");
         setDescription("");
-        const today = new Date().toISOString().split("T")[0];
+        const today = DateRange.dateForInput(new Date().toISOString());
         setStartDate(today);
         setEndDate(today);
         setStatus(0);
@@ -77,8 +77,8 @@ const ProjectModal: FC<ProjectModalProps> = ({
       return;
     }
 
-    if (new Date(startDate) > new Date(endDate)) {
-      showNotification("Дата начала не может быть позже даты окончания", "error");
+    if (!new DateRange(startDate, endDate).validate()) {
+      showNotification("Укажите корректные даты начала и окончания", "error");
       return;
     }
 

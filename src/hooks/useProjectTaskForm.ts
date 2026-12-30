@@ -3,6 +3,8 @@ import type { Project } from "../api/projects";
 import type { TaskTree, TaskType, TaskStatus } from "../api/tasks";
 import type { NotificationType } from "../components/NotificationProvider";
 import { TASK_STATUS, TASK_TYPE } from "../constants";
+import { TaskTypePolicy } from "../domain/TaskTypePolicy";
+import { DateRange } from "../domain/DateRange";
 import { validateDependencies, validateDependentTasks } from "../utils/taskValidation";
 
 type TaskSubmission = {
@@ -39,13 +41,7 @@ export function useProjectTaskForm({ targetTeamId, project, flatTasksForForm, sh
   const [parentTaskId, setParentTaskId] = useState<string | null>(null);
   const [savingTask, setSavingTask] = useState(false);
 
-  const formatDateForInput = (value: string) => {
-    const d = new Date(value);
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  };
+  const taskRange = new DateRange(startDate, endDate);
 
   const dependencyOptions = useMemo(() => {
     const selfId = editingTask?.id;
@@ -62,7 +58,7 @@ export function useProjectTaskForm({ targetTeamId, project, flatTasksForForm, sh
 
       // Нельзя начинать задачу после той, которая заканчивается позже или в тот же день, что и начало текущей
       // Сравниваем только даты без учета времени и часовых поясов
-      const dependencyEndDate = t.endDate.slice(0, 10); // Берем только дату из YYYY-MM-DD...
+      const dependencyEndDate = DateRange.dateForInput(t.endDate);
       const currentStartDate = startDate; // Уже в формате YYYY-MM-DD
       return dependencyEndDate < currentStartDate;
     });
@@ -70,28 +66,14 @@ export function useProjectTaskForm({ targetTeamId, project, flatTasksForForm, sh
 
   const parentOptions = useMemo(() => {
     const selfId = editingTask?.id;
-    return flatTasksForForm.filter((t) => {
-      if (t.id === selfId) return false;
-
-      // type === 1 ("задача") — обязательно должен быть родитель типа "результат" (0)
-      if (type === TASK_TYPE.TASK) {
-        return t.type === TASK_TYPE.RESULT;
-      }
-
-      // type === 2 ("подзадача") — родителем может быть только задача (type === 1)
-      if (type === TASK_TYPE.SUBTASK) {
-        return t.type === TASK_TYPE.TASK;
-      }
-
-      // для результата (type === 0) родителя быть не должно
-      return false;
-    });
+    const policy = TaskTypePolicy.fromCode(type);
+    return flatTasksForForm.filter((t) => t.id !== selfId && policy.canHaveParent(t.type));
   }, [flatTasksForForm, editingTask?.id, type]);
 
   // Гарантируем, что при создании/редактировании задачи типа 1 или 2
   // в state всегда актуальный parentTaskId, соответствующий доступным parentOptions.
   useEffect(() => {
-    if (type !== TASK_TYPE.TASK && type !== TASK_TYPE.SUBTASK) {
+    if (!TaskTypePolicy.fromCode(type).requiresParent) {
       // Для результата родитель не нужен
       if (parentTaskId !== null) {
         setParentTaskId(null);
@@ -118,7 +100,7 @@ export function useProjectTaskForm({ targetTeamId, project, flatTasksForForm, sh
     }
   }, [type, parentOptions, parentTaskId]);
 
-  const validateChildTasksFit = (currentTaskId: string, newStartDate: string, newEndDate: string): string[] => {
+  const validateChildTasksFit = (currentTaskId: string, range: DateRange): string[] => {
     const errors: string[] = [];
 
     // Находим текущую задачу в дереве
@@ -145,12 +127,11 @@ export function useProjectTaskForm({ targetTeamId, project, flatTasksForForm, sh
     const childTasks = findAllChildTasks(currentTask);
 
     childTasks.forEach(child => {
-      const childStart = child.startDate.slice(0, 10);
-      const childEnd = child.endDate.slice(0, 10);
+      const childRange = new DateRange(child.startDate, child.endDate);
 
       // Проверяем, что дочерняя задача полностью входит в новый диапазон родительской
-      if (childStart < newStartDate || childEnd > newEndDate) {
-        errors.push(`Дочерняя задача "${child.title}" (${childStart} - ${childEnd}) не входит в новый диапазон дат родительской задачи (${newStartDate} - ${newEndDate}).`);
+      if (!range.contains(childRange)) {
+        errors.push(`Дочерняя задача "${child.title}" (${childRange.start} - ${childRange.end}) не входит в новый диапазон дат родительской задачи (${range.start} - ${range.end}).`);
       }
     });
 
@@ -169,13 +150,13 @@ export function useProjectTaskForm({ targetTeamId, project, flatTasksForForm, sh
     setEditingTask(null);
     setSelectedTask(null);
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = DateRange.dateForInput(new Date().toISOString());
     setTitle("");
     setDescription("");
     setStartDate(today);
     setEndDate(today);
-    setType(0);
-    setStatus(0);
+    setType(TASK_TYPE.RESULT);
+    setStatus(TASK_STATUS.PLANNED);
     setSelectedDependencies([]);
     setSelectedAssignees([]);
     setParentTaskId(null);
@@ -184,6 +165,8 @@ export function useProjectTaskForm({ targetTeamId, project, flatTasksForForm, sh
   };
 
   const handleCreateChildTask = (parent: TaskTree) => {
+    const childType = TaskTypePolicy.fromCode(parent.type).childType;
+    if (childType === null) return;
     if (!targetTeamId) {
       showNotification("Сначала выберите команду", "info");
       return;
@@ -193,22 +176,15 @@ export function useProjectTaskForm({ targetTeamId, project, flatTasksForForm, sh
     setEditingTask(null);
     setSelectedTask(null);
 
-    const today = formatDateForInput(new Date().toISOString());
+    const today = DateRange.dateForInput(new Date().toISOString());
 
     setTitle("");
     setDescription("");
     setStartDate(today);
     setEndDate(today);
 
-    if (parent.type === TASK_TYPE.RESULT) {
-      // Для результата создаём задачу
-      setType(1);
-    } else if (parent.type === TASK_TYPE.TASK) {
-      // Для задачи создаём подзадачу
-      setType(2);
-    }
-
-    setStatus(0);
+    setType(childType);
+    setStatus(TASK_STATUS.PLANNED);
     setSelectedDependencies([]);
     setSelectedAssignees([]);
     setParentTaskId(parent.id);
@@ -223,8 +199,9 @@ export function useProjectTaskForm({ targetTeamId, project, flatTasksForForm, sh
 
     setTitle(task.title);
     setDescription(task.description ?? "");
-    setStartDate(formatDateForInput(task.startDate));
-    setEndDate(formatDateForInput(task.endDate));
+    const dates = new DateRange(task.startDate, task.endDate).formatForInput();
+    setStartDate(dates.startDate);
+    setEndDate(dates.endDate);
     setType(task.type as TaskType);
     setStatus(task.status as TaskStatus);
     setSelectedDependencies(task.dependencies ?? []);
@@ -259,8 +236,8 @@ export function useProjectTaskForm({ targetTeamId, project, flatTasksForForm, sh
       showNotification("Укажите даты", "error");
       return false;
     }
-    if (new Date(startDate) > new Date(endDate)) {
-      showNotification("Дата начала не может быть позже окончания", "error");
+    if (!taskRange.validate()) {
+      showNotification("Укажите корректные даты начала и окончания", "error");
       return false;
     }
 
@@ -269,35 +246,23 @@ export function useProjectTaskForm({ targetTeamId, project, flatTasksForForm, sh
 
   const validateTaskDateRange = (): boolean => {
     // Ограничение задач датами проекта (по календарным дням)
-    const projectStart = new Date(formatDateForInput(project!.startDate));
-    const projectEnd = new Date(formatDateForInput(project!.endDate));
-    const taskStart = new Date(formatDateForInput(startDate));
-    const taskEnd = new Date(formatDateForInput(endDate));
-
-    if (taskStart < projectStart || taskEnd > projectEnd) {
-      const projectStartStr = project!.startDate.slice(0, 10);
-      const projectEndStr = project!.endDate.slice(0, 10);
+    const projectRange = new DateRange(project!.startDate, project!.endDate);
+    if (!projectRange.contains(taskRange)) {
       showNotification(
-        `Даты задачи должны находиться в пределах дат проекта: с ${projectStartStr} по ${projectEndStr}.`,
+        `Даты задачи должны находиться в пределах дат проекта: с ${projectRange.start} по ${projectRange.end}.`,
         "error"
       );
       return false;
     }
 
     // Ограничение дочерних задач датами родительской задачи (по календарным дням)
-    if ((type === TASK_TYPE.TASK || type === TASK_TYPE.SUBTASK) && parentTaskId) {
+    if (TaskTypePolicy.fromCode(type).requiresParent && parentTaskId) {
       const parentTask = flatTasksForForm.find((t) => t.id === parentTaskId);
       if (parentTask) {
-        const parentStart = new Date(formatDateForInput(parentTask.startDate));
-        const parentEnd = new Date(formatDateForInput(parentTask.endDate));
-
-        if (taskStart < parentStart || taskEnd > parentEnd) {
+        const parentRange = new DateRange(parentTask.startDate, parentTask.endDate);
+        if (!parentRange.contains(taskRange)) {
           showNotification(
-            `Даты задачи должны находиться в пределах дат родительской задачи: с ${new Date(
-              parentTask.startDate
-            ).toLocaleDateString("ru-RU")} по ${new Date(
-              parentTask.endDate
-            ).toLocaleDateString("ru-RU")}.`,
+            `Даты задачи должны находиться в пределах дат родительской задачи: с ${parentRange.start} по ${parentRange.end}.`,
             "error"
           );
           return false;
@@ -309,24 +274,11 @@ export function useProjectTaskForm({ targetTeamId, project, flatTasksForForm, sh
   };
 
   const validateTaskParent = (): boolean => {
-    // Валидация родителя в зависимости от типа
-    if (type === TASK_TYPE.TASK || type === TASK_TYPE.SUBTASK) {
-      if (!parentTaskId) {
-        if (type === TASK_TYPE.TASK) {
-          showNotification(
-            "Для задачи типа \"задача\" необходимо выбрать родительскую задачу типа \"результат\". Сначала создайте задачу-результат.",
-            "error"
-          );
-        } else if (type === TASK_TYPE.SUBTASK) {
-          showNotification(
-            "Для задачи типа \"подзадача\" необходимо выбрать родительскую задачу типа \"задача\". Сначала создайте обычную задачу.",
-            "error"
-          );
-        } else {
-          showNotification("Для задачи этого типа необходимо выбрать родительскую задачу", "error");
-        }
-        return false;
-      }
+    const policy = TaskTypePolicy.fromCode(type);
+    if (policy.requiresParent && !parentOptions.some((task) => task.id === parentTaskId)) {
+      const allowedLabels = policy.allowedParentTypes.map((code) => TaskTypePolicy.fromCode(code).label);
+      showNotification(`Выберите родителя для типа «${policy.label}». Допустимый тип: ${allowedLabels.join(", ")}.`, "error");
+      return false;
     }
 
     return true;
@@ -334,7 +286,7 @@ export function useProjectTaskForm({ targetTeamId, project, flatTasksForForm, sh
 
   const validateTaskRelations = (): boolean => {
     // Валидация зависимостей
-    const dependencyErrors = validateDependencies(selectedDependencies, startDate, flatTasksForForm);
+    const dependencyErrors = validateDependencies(selectedDependencies, taskRange, flatTasksForForm);
     if (dependencyErrors.length > 0) {
       showNotification("Некорректные зависимости:\n" + dependencyErrors.join("\n"), "error");
       return false;
@@ -342,15 +294,15 @@ export function useProjectTaskForm({ targetTeamId, project, flatTasksForForm, sh
 
     // Валидация зависимых задач (только при редактировании)
     if (taskModalMode === "edit" && editingTask) {
-      const dependentErrors = validateDependentTasks(editingTask.id, endDate, flatTasksForForm);
+      const dependentErrors = validateDependentTasks(editingTask.id, taskRange, flatTasksForForm);
       if (dependentErrors.length > 0) {
         showNotification("Нарушены зависимости у других задач:\n" + dependentErrors.join("\n"), "error");
         return false;
       }
 
       // Валидация дочерних задач (только для родительских задач при редактировании)
-      if (editingTask.type === TASK_TYPE.RESULT || editingTask.type === TASK_TYPE.TASK) {
-        const childFitErrors = validateChildTasksFit(editingTask.id, startDate, endDate);
+      if (TaskTypePolicy.fromCode(editingTask.type).canHaveChildren) {
+      const childFitErrors = validateChildTasksFit(editingTask.id, taskRange);
         if (childFitErrors.length > 0) {
           showNotification("Некоторые дочерние задачи не входят в новый диапазон дат:\n" + childFitErrors.join("\n"), "error");
           return false;

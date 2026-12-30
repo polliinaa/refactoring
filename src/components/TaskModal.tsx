@@ -1,13 +1,13 @@
 import { useTaskForm, type TaskModalMode, type TaskFormValues } from "../hooks/useTaskForm";
 import {
   TaskStatusLabels,
-  TaskTypeLabels,
   type TaskTree,
   type TaskType,
   type TaskStatus,
   type TaskAssignee,
 } from "../api/tasks";
-import { TASK_STATUS, TASK_TYPE } from "../constants";
+import { TASK_STATUS } from "../constants";
+import { TaskTypePolicy } from "../domain/TaskTypePolicy";
 import FormButton from "./FormButton";
 import { FormInput, formFieldClassName } from "./FormInput";
 
@@ -91,9 +91,9 @@ export default function TaskModal({
               onChange={(e) => setType(Number(e.target.value) as TaskType)}
               className={formFieldClassName}
             >
-              <option value={TASK_TYPE.RESULT}>{TaskTypeLabels[TASK_TYPE.RESULT]}</option>
-              <option value={TASK_TYPE.TASK}>{TaskTypeLabels[TASK_TYPE.TASK]}</option>
-              <option value={TASK_TYPE.SUBTASK}>{TaskTypeLabels[TASK_TYPE.SUBTASK]}</option>
+              {TaskTypePolicy.values.map((policy) => (
+                <option key={policy.code} value={policy.code}>{policy.label}</option>
+              ))}
             </select>
           </div>
           <div>
@@ -110,7 +110,7 @@ export default function TaskModal({
           </div>
         </div>
 
-        {(type === TASK_TYPE.TASK || type === TASK_TYPE.SUBTASK) && (
+        {TaskTypePolicy.fromCode(type).requiresParent && (
           <div className="mb-4">
             <label className="block text-sm text-gray-700 mb-1">Родительская задача</label>
             <select

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { TaskTree, TaskType, TaskStatus } from "../api/tasks";
 import { TASK_STATUS, TASK_TYPE } from "../constants";
+import { TaskTypePolicy } from "../domain/TaskTypePolicy";
+import { DateRange } from "../domain/DateRange";
 import { validateDependencies, validateDependentTasks } from "../utils/taskValidation";
 
 export type TaskModalMode = "create" | "edit";
@@ -39,6 +41,7 @@ export function useTaskForm({
   const [selectedDependencies, setSelectedDependencies] = useState<string[]>([]);
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
   const [parentTaskId, setParentTaskId] = useState<string | null>(null);
+  const taskRange = new DateRange(startDate, endDate);
 
   const flattenTasks = (tasks: TaskTree[]): TaskTree[] => {
     const result: TaskTree[] = [];
@@ -58,21 +61,22 @@ export function useTaskForm({
     if (initialTask) {
       setTitle(initialTask.title);
       setDescription(initialTask.description ?? "");
-      setStartDate(initialTask.startDate.slice(0, 10));
-      setEndDate(initialTask.endDate.slice(0, 10));
+      const dates = new DateRange(initialTask.startDate, initialTask.endDate).formatForInput();
+      setStartDate(dates.startDate);
+      setEndDate(dates.endDate);
       setType(initialTask.type);
       setStatus(initialTask.status);
       setSelectedDependencies(initialTask.dependencies ?? []);
       setSelectedAssignees(initialTask.assignedUsers?.map((u) => u.id) ?? []);
       setParentTaskId(initialTask.parentTaskId ?? null);
     } else {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = DateRange.dateForInput(new Date().toISOString());
       setTitle("");
       setDescription("");
       setStartDate(today);
       setEndDate(today);
-      setType(0);
-      setStatus(0);
+      setType(TASK_TYPE.RESULT);
+      setStatus(TASK_STATUS.PLANNED);
       setSelectedDependencies([]);
       setSelectedAssignees([]);
       setParentTaskId(null);
@@ -98,7 +102,7 @@ export function useTaskForm({
 
       // Нельзя начинать задачу после той, которая заканчивается позже или в тот же день, что и начало текущей
       // Сравниваем только даты без учета времени и часовых поясов
-      const dependencyEndDate = t.endDate.slice(0, 10); // Берем только дату из YYYY-MM-DD...
+      const dependencyEndDate = DateRange.dateForInput(t.endDate);
       const currentStartDate = startDate; // Уже в формате YYYY-MM-DD
       return dependencyEndDate < currentStartDate;
     });
@@ -106,22 +110,8 @@ export function useTaskForm({
 
   const parentOptions = useMemo(() => {
     const selfId = initialTask?.id;
-    return flatTasks.filter((t) => {
-      if (t.id === selfId) return false;
-
-      // Для обычной задачи (type === 1) родителем может быть только результат (type === 0)
-      if (type === TASK_TYPE.TASK) {
-        return t.type === TASK_TYPE.RESULT;
-      }
-
-      // Для подзадачи (type === 2) родителем может быть любая не-подзадача (результат или задача)
-      if (type === TASK_TYPE.SUBTASK) {
-        return t.type === TASK_TYPE.RESULT || t.type === TASK_TYPE.TASK;
-      }
-
-      // Для результата (type === 0) родителя быть не должно, но на всякий случай возвращаем false
-      return false;
-    });
+    const policy = TaskTypePolicy.fromCode(type);
+    return flatTasks.filter((t) => t.id !== selfId && policy.canHaveParent(t.type));
   }, [flatTasks, initialTask?.id, type]);
 
   const toggleSelection = (list: string[], value: string) =>
@@ -136,13 +126,18 @@ export function useTaskForm({
       alert("Укажите даты");
       return false;
     }
-    if (new Date(startDate) > new Date(endDate)) {
-      alert("Дата начала не может быть позже окончания");
+    if (!taskRange.validate()) {
+      alert("Укажите корректные даты начала и окончания");
+      return false;
+    }
+    const policy = TaskTypePolicy.fromCode(type);
+    if (policy.requiresParent && !parentOptions.some((task) => task.id === parentTaskId)) {
+      alert(`Выберите допустимого родителя для типа «${policy.label}».`);
       return false;
     }
     
     // Валидация зависимостей
-    const dependencyErrors = validateDependencies(selectedDependencies, startDate, flatTasks);
+    const dependencyErrors = validateDependencies(selectedDependencies, taskRange, flatTasks);
     if (dependencyErrors.length > 0) {
       alert("Некорректные зависимости:\n" + dependencyErrors.join("\n"));
       return false;
@@ -150,7 +145,7 @@ export function useTaskForm({
     
     // Валидация зависимых задач (только при редактировании)
     if (mode === "edit" && initialTask) {
-      const dependentErrors = validateDependentTasks(initialTask.id, endDate, flatTasks);
+      const dependentErrors = validateDependentTasks(initialTask.id, taskRange, flatTasks);
       if (dependentErrors.length > 0) {
         alert("Нарушены зависимости у других задач:\n" + dependentErrors.join("\n"));
         return false;
@@ -169,7 +164,7 @@ export function useTaskForm({
     status,
     dependencies: selectedDependencies,
     assignedUserIds: selectedAssignees,
-    parentTaskId,
+    parentTaskId: TaskTypePolicy.fromCode(type).requiresParent ? parentTaskId : null,
   });
 
   const saveTask = async () => {

@@ -4,7 +4,8 @@ import {
   TaskTypeLabels,
   type TaskTree,
 } from "../api/tasks";
-import { TASK_TYPE } from "../constants";
+import { TaskTypePolicy } from "../domain/TaskTypePolicy";
+import { DateRange } from "../domain/DateRange";
 import { getTaskStyle } from "./taskStyleStrategy";
 
 type GanttChartProps = {
@@ -29,23 +30,7 @@ const ROW_HEIGHT = 72;
 const GRID_WIDTH = 280;
 
 function formatDate(date: Date) {
-  return date.toLocaleDateString("ru-RU", { day: "2-digit", month: "short" });
-}
-
-function startOfDay(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-function diffInDays(start: Date, end: Date) {
-  // Количество целых дней между датами: [start, end)
-  // Например: 9–10 дек = 1 день, 9–16 дек = 7 дней.
-  return Math.max(1, (end.getTime() - start.getTime()) / MS_IN_DAY);
-}
-
-function durationInDays(start: Date, end: Date) {
-  // Визуальная длительность бара: [start, end] включительно.
-  // 9–9 = 1 клетка, 9–10 = 2 клетки (бар от линии start до линии end+1 день).
-  return Math.max(1, (end.getTime() - start.getTime()) / MS_IN_DAY + 1);
+  return date.toLocaleDateString("ru-RU", { day: "2-digit", month: "short", timeZone: "UTC" });
 }
 
 function flattenTasks(
@@ -148,25 +133,33 @@ export default function GanttChart({
   const { minDate, maxDate, totalDays } = useMemo(() => {
     // Если заданы даты проекта – строим диаграмму строго в их рамках
     if (projectStartDate && projectEndDate) {
-      const projectStart = startOfDay(new Date(projectStartDate));
-      const projectEnd = startOfDay(new Date(projectEndDate));
-      // Для диапазона проекта считаем дни включительно, как для баров:
-      // 01–01 = 1 день, 01–02 = 2 дня, 01–30 = 30 дней.
-      const days = Math.max(1, durationInDays(projectStart, projectEnd));
-      return { minDate: projectStart, maxDate: projectEnd, totalDays: days };
+      const range = new DateRange(projectStartDate, projectEndDate);
+      if (range.validate()) {
+        const projectStart = DateRange.toUtcDate(range.start);
+        const projectEnd = DateRange.toUtcDate(range.end);
+        return { minDate: projectStart, maxDate: projectEnd, totalDays: range.durationDays() };
+      }
     }
 
     if (flatTasks.length === 0) {
-      const today = startOfDay(new Date());
+      const today = DateRange.toUtcDate(new Date().toISOString());
       return { minDate: today, maxDate: today, totalDays: 1 };
     }
 
-    const start = flatTasks
-      .map((t) => startOfDay(new Date(t.startDate)))
-      .reduce((acc, curr) => (curr < acc ? curr : acc));
-    const end = flatTasks
-      .map((t) => startOfDay(new Date(t.endDate)))
-      .reduce((acc, curr) => (curr > acc ? curr : acc));
+    const starts = flatTasks
+      .map((t) => DateRange.toUtcDate(t.startDate))
+      .filter((date) => Number.isFinite(date.getTime()))
+      .sort((a, b) => a.getTime() - b.getTime());
+    const ends = flatTasks
+      .map((t) => DateRange.toUtcDate(t.endDate))
+      .filter((date) => Number.isFinite(date.getTime()))
+      .sort((a, b) => a.getTime() - b.getTime());
+    const start = starts[0];
+    const end = ends[ends.length - 1];
+    if (!start || !end || end < start) {
+      const today = DateRange.toUtcDate(new Date().toISOString());
+      return { minDate: today, maxDate: today, totalDays: 1 };
+    }
     const paddingDays = 10;
     const paddedStart = new Date(start.getTime() - paddingDays * MS_IN_DAY);
     const paddedEnd = new Date(end.getTime() + paddingDays * MS_IN_DAY);
@@ -174,7 +167,7 @@ export default function GanttChart({
     return {
       minDate: paddedStart,
       maxDate: paddedEnd,
-      totalDays: diffInDays(paddedStart, paddedEnd),
+      totalDays: Math.max(1, (paddedEnd.getTime() - paddedStart.getTime()) / MS_IN_DAY),
     };
   }, [flatTasks, projectStartDate, projectEndDate]);
 
@@ -268,8 +261,8 @@ export default function GanttChart({
             {/* Левая колонка с иерархией */}
             <div className="pb-4">
               {flatTasks.map((task) => {
-                const start = new Date(task.startDate);
-                const end = new Date(task.endDate);
+                const start = DateRange.toUtcDate(task.startDate);
+                const end = DateRange.toUtcDate(task.endDate);
                 const hasChildren = task.subtasks && task.subtasks.length > 0;
                 const isSelected = selectedTaskId === task.id;
 
@@ -311,7 +304,7 @@ export default function GanttChart({
                       >
                         {TaskTypeLabels[task.type]}
                       </span>
-                      {onCreateChild && (task.type === TASK_TYPE.RESULT || task.type === TASK_TYPE.TASK) && (
+                      {onCreateChild && TaskTypePolicy.fromCode(task.type).canHaveChildren && (
                         <button
                           type="button"
                           className="ml-1 text-[11px] px-1.5 py-0.5 rounded-md border border-gray-200 text-gray-500 hover:bg-gray-100"
@@ -365,11 +358,13 @@ export default function GanttChart({
                 {/* Бары задач */}
                 <div className="relative w-full h-full">
                   {flatTasks.map((task, idx) => {
-                    const start = startOfDay(new Date(task.startDate));
-                    const end = startOfDay(new Date(task.endDate));
+                    const range = new DateRange(task.startDate, task.endDate);
+                    if (!range.validate()) return null;
+                    const start = DateRange.toUtcDate(range.start);
+                    const end = DateRange.toUtcDate(range.end);
                     const leftPercent =
                       ((start.getTime() - minDate.getTime()) / MS_IN_DAY / totalDays) * 100;
-                    const widthPercent = (durationInDays(start, end) / totalDays) * 100;
+                    const widthPercent = (range.durationDays() / totalDays) * 100;
 
                     const safeLeft = Math.max(0, Math.min(100, leftPercent));
                     const safeWidth = Math.max(0, Math.min(widthPercent, 100 - safeLeft));
@@ -447,7 +442,8 @@ export default function GanttChart({
                     {flatTasks.map((task, idx) => {
                       if (!task.dependencies?.length) return null;
 
-                      const start = startOfDay(new Date(task.startDate));
+                      const start = DateRange.toUtcDate(task.startDate);
+                      if (!Number.isFinite(start.getTime())) return null;
                       const leftPercent =
                         ((start.getTime() - minDate.getTime()) / MS_IN_DAY / totalDays) * 100;
 
@@ -463,13 +459,14 @@ export default function GanttChart({
                         const sourceIndex = flatTasks.findIndex((t) => t.id === depId);
                         if (sourceIndex === -1) return null;
                         const source = flatTasks[sourceIndex];
-                        const sourceStart = startOfDay(new Date(source.startDate));
-                        const sourceEnd = startOfDay(new Date(source.endDate));
+                        const sourceRange = new DateRange(source.startDate, source.endDate);
+                        if (!sourceRange.validate()) return null;
+                        const sourceStart = DateRange.toUtcDate(sourceRange.start);
                         const sourceLeft =
                           ((sourceStart.getTime() - minDate.getTime()) / MS_IN_DAY / totalDays) *
                           100;
                         const sourceWidth =
-                          (durationInDays(sourceStart, sourceEnd) / totalDays) * 100;
+                          (sourceRange.durationDays() / totalDays) * 100;
 
                         // Правая внешняя граница бара-источника
                         const sourceRightPercent = clampPercent(sourceLeft + sourceWidth);

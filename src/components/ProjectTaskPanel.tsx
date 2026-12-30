@@ -1,5 +1,7 @@
 import { TaskStatusLabels, TaskTypeLabels, type TaskAssignee, type TaskStatus } from "../api/tasks";
-import { TASK_STATUS, TASK_TYPE } from "../constants";
+import { TASK_STATUS } from "../constants";
+import { TaskTypePolicy } from "../domain/TaskTypePolicy";
+import { getTaskStyle } from "./taskStyleStrategy";
 import type { useProjectTaskForm } from "../hooks/useProjectTaskForm";
 
 type Props = {
@@ -41,12 +43,7 @@ export default function ProjectTaskPanel({ form, currentMembers, managed = false
             </h4>
             <div className="mt-1 flex items-center gap-2">
               <span
-                className={`text-[11px] px-2 py-0.5 rounded-full border ${selectedTask.type === TASK_TYPE.RESULT
-                    ? "text-violet-600 border-violet-100 bg-violet-50"
-                    : selectedTask.type === TASK_TYPE.TASK
-                      ? "text-sky-600 border-sky-100 bg-sky-50"
-                      : "text-amber-600 border-amber-100 bg-amber-50"
-                  }`}
+                className={`text-[11px] px-2 py-0.5 rounded-full border ${getTaskStyle(selectedTask.type).typeTone}`}
               >
                 {TaskTypeLabels[selectedTask.type]}
               </span>
@@ -160,7 +157,7 @@ export default function ProjectTaskPanel({ form, currentMembers, managed = false
           </div>
         </div>
 
-        {(type === TASK_TYPE.TASK || type === TASK_TYPE.SUBTASK) && (
+        {TaskTypePolicy.fromCode(type).requiresParent && (
           <div className="mb-4">
             <label className="block text-sm text-gray-700 mb-1">Родительская задача</label>
             <div className="w-full px-4 py-2 border rounded-lg bg-gray-100 text-gray-500 text-sm cursor-not-allowed">
